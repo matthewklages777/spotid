@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import { SessionProvider } from "@/components/SessionProvider";
+import PushTokenListener from "@/components/PushTokenListener";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -58,7 +59,10 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full bg-gray-50 font-sans">
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          <PushTokenListener />
+          {children}
+        </SessionProvider>
       </body>
     </html>
   );

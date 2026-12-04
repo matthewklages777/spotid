@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notify";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -57,14 +58,12 @@ export async function POST(req: NextRequest) {
   // Notify the saved user (only on first save, not updates)
   if (isNew) {
     const saver = await prisma.user.findUnique({ where: { id: saverId }, select: { name: true, id: true } });
-    await prisma.notification.create({
-      data: {
-        userId: savedUserId,
-        type: "save",
-        title: `${saver?.name || "Someone"} saved your profile`,
-        body: "They may reach out soon.",
-        linkUrl: `/profile/${saverId}`,
-      },
+    await createNotification({
+      userId: savedUserId,
+      type: "save",
+      title: `${saver?.name || "Someone"} saved your profile`,
+      body: "They may reach out soon.",
+      linkUrl: `/profile/${saverId}`,
     }).catch(() => {});
   }
 

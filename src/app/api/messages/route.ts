@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notify";
 import { sendEmail, newMessageEmail } from "@/lib/email";
 import { rateLimit, getIp } from "@/lib/rateLimit";
 
@@ -84,15 +85,13 @@ export async function POST(req: NextRequest) {
     data: { senderId, recipientId, subject, body },
   });
 
-  // Create in-app notification
-  await prisma.notification.create({
-    data: {
-      userId: recipientId,
-      type: "message",
-      title: `New message from ${sender?.name || "someone"}`,
-      body: body.length > 80 ? body.slice(0, 80) + "…" : body,
-      linkUrl: "/messages",
-    },
+  // Create in-app notification + push
+  await createNotification({
+    userId: recipientId,
+    type: "message",
+    title: `New message from ${sender?.name || "someone"}`,
+    body: body.length > 80 ? body.slice(0, 80) + "…" : body,
+    linkUrl: "/messages",
   });
 
   // Send email notification (non-blocking, respects user preferences)

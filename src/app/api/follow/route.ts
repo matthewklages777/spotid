@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notify";
 import { sendEmail, newFollowerEmail } from "@/lib/email";
 
 // GET /api/follow?followedId=xxx — returns { following: bool, followerCount: number }
@@ -48,14 +49,12 @@ export async function POST(req: NextRequest) {
       prisma.user.findUnique({ where: { id: myId }, select: { name: true, username: true } }),
       prisma.user.findUnique({ where: { id: followedId }, select: { email: true, emailFollowers: true, name: true } }),
     ]);
-    await prisma.notification.create({
-      data: {
-        userId: followedId,
-        type: "follow",
-        title: `${follower?.name || "Someone"} followed you`,
-        body: "They'll be notified when you tag your day.",
-        linkUrl: `/profile/${myId}`,
-      },
+    await createNotification({
+      userId: followedId,
+      type: "follow",
+      title: `${follower?.name || "Someone"} followed you`,
+      body: "They'll be notified when you tag your day.",
+      linkUrl: `/profile/${myId}`,
     });
 
     // Send email notification (non-blocking)

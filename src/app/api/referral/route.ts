@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notify";
 
 function generateCode(userId: string): string {
   // 6-char alphanumeric code derived from userId + timestamp for uniqueness
@@ -101,14 +102,12 @@ export async function POST(req: NextRequest) {
   // Notify the referrer when they unlock premium
   if (earnedPremium) {
     const monthsEarned = newCount / 3;
-    await prisma.notification.create({
-      data: {
-        userId: referrer.id,
-        type: "system",
-        title: "🎉 You earned Premium!",
-        body: `You've referred ${newCount} friend${newCount !== 1 ? "s" : ""} — Premium is now unlocked on your account. Thank you for growing SpotId.`,
-        linkUrl: "/upgrade",
-      },
+    await createNotification({
+      userId: referrer.id,
+      type: "system",
+      title: "🎉 You earned Premium!",
+      body: `You've referred ${newCount} friend${newCount !== 1 ? "s" : ""} — Premium is now unlocked on your account. Thank you for growing SpotId.`,
+      linkUrl: "/upgrade",
     });
     // suppress unused warning
     void monthsEarned;

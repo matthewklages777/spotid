@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notify";
 import { rateLimit, getIp } from "@/lib/rateLimit";
 import { sendEmail, tagFollowEmail } from "@/lib/email";
 
@@ -146,14 +147,12 @@ export async function POST(req: NextRequest) {
 
         const matchedTag = tags.find((t) => t.id === hashtagId);
         if (!matchedTag) continue;
-        await prisma.notification.create({
-          data: {
-            userId: followerId,
-            type: "tag_follow",
-            title: `${posterName} tagged #${matchedTag.name}`,
-            body: `Someone you follow tagged #${matchedTag.name} today — check them out.`,
-            linkUrl: `/profile/${userId}`,
-          },
+        await createNotification({
+          userId: followerId,
+          type: "tag_follow",
+          title: `${posterName} tagged #${matchedTag.name}`,
+          body: `Someone you follow tagged #${matchedTag.name} today — check them out.`,
+          linkUrl: `/profile/${userId}`,
         });
 
         // Send email if follower has tag follow emails enabled
@@ -193,14 +192,12 @@ export async function POST(req: NextRequest) {
         where: { userId: followerId, type: "user_tagged", linkUrl: `/profile/${userId}`, createdAt: { gte: todayStart } },
       });
       if (alreadyNotified) continue;
-      await prisma.notification.create({
-        data: {
-          userId: followerId,
-          type: "user_tagged",
-          title: `${pName} tagged today`,
-          body: `${pName} is active today with #${firstTag}${tags.length > 1 ? ` +${tags.length - 1} more` : ""}.`,
-          linkUrl: `/profile/${userId}`,
-        },
+      await createNotification({
+        userId: followerId,
+        type: "user_tagged",
+        title: `${pName} tagged today`,
+        body: `${pName} is active today with #${firstTag}${tags.length > 1 ? ` +${tags.length - 1} more` : ""}.`,
+        linkUrl: `/profile/${userId}`,
       });
     }
   }
@@ -237,14 +234,12 @@ export async function POST(req: NextRequest) {
           100: "100 days",
           365: "One full year",
         };
-        await prisma.notification.create({
-          data: {
-            userId,
-            type: "streak_milestone",
-            title: `🔥 ${labels[streak] ?? streak + " day"} streak!`,
-            body: `You've tagged ${streak} days in a row. Keep it up — consistency is how you get found.`,
-            linkUrl: `/profile/${userId}`,
-          },
+        await createNotification({
+          userId,
+          type: "streak_milestone",
+          title: `🔥 ${labels[streak] ?? streak + " day"} streak!`,
+          body: `You've tagged ${streak} days in a row. Keep it up — consistency is how you get found.`,
+          linkUrl: `/profile/${userId}`,
         });
       }
     }

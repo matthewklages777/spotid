@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notify";
 
 // GET /api/reactions?dailyProfileId=xxx  → { liked: bool, count: number }
 export async function GET(req: NextRequest) {
@@ -62,14 +63,12 @@ export async function POST(req: NextRequest) {
     });
     if (!alreadyNotified) {
       const reactor = await prisma.user.findUnique({ where: { id: myId }, select: { name: true } });
-      await prisma.notification.create({
-        data: {
-          userId: profile.userId,
-          type: "reaction",
-          title: `${reactor?.name || "Someone"} liked your day`,
-          body: "They saw your daily profile and gave it a ❤️.",
-          linkUrl: `/profile/${myId}`,
-        },
+      await createNotification({
+        userId: profile.userId,
+        type: "reaction",
+        title: `${reactor?.name || "Someone"} liked your day`,
+        body: "They saw your daily profile and gave it a ❤️.",
+        linkUrl: `/profile/${myId}`,
       });
     }
   }

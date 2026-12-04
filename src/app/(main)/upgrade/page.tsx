@@ -81,7 +81,12 @@ function UpgradeContent() {
   const [isPremium, setIsPremium] = useState(false);
   const [polling, setPolling] = useState(false);
   const [plan, setPlan] = useState<"monthly" | "annual">("monthly");
+  const [isIosApp, setIsIosApp] = useState(false);
   const userId = (session?.user as { id?: string })?.id;
+
+  useEffect(() => {
+    setIsIosApp(navigator.userAgent.includes("SpotId-iOS"));
+  }, []);
 
   const success = params.get("success") === "1";
   const cancelled = params.get("cancelled") === "1";
@@ -177,38 +182,54 @@ function UpgradeContent() {
         </p>
       </div>
 
-      {/* Plan toggle */}
-      <div className="flex justify-center">
-        <div className="inline-flex bg-gray-100 rounded-2xl p-1 gap-1">
-          <button
-            onClick={() => setPlan("monthly")}
-            className={`px-5 py-2 rounded-xl text-sm font-bold transition ${
-              plan === "monthly" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            Monthly
-          </button>
-          <button
-            onClick={() => setPlan("annual")}
-            className={`px-5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 ${
-              plan === "annual" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            Annual
-            <span className="bg-green-500 text-white text-xs font-black px-2 py-0.5 rounded-full">Save 33%</span>
-          </button>
+      {/* Plan toggle — hidden on iOS app (uses web checkout) */}
+      {!isIosApp && (
+        <div className="flex justify-center">
+          <div className="inline-flex bg-gray-100 rounded-2xl p-1 gap-1">
+            <button
+              onClick={() => setPlan("monthly")}
+              className={`px-5 py-2 rounded-xl text-sm font-bold transition ${
+                plan === "monthly" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              Monthly
+            </button>
+            <button
+              onClick={() => setPlan("annual")}
+              className={`px-5 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 ${
+                plan === "annual" ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              Annual
+              <span className="bg-green-500 text-white text-xs font-black px-2 py-0.5 rounded-full">Save 33%</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Pricing card */}
       <div className="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-3xl p-8 text-white text-center shadow-xl relative overflow-hidden">
-        {/* Free trial ribbon */}
-        <div className="absolute top-4 right-4 bg-green-400 text-green-900 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wide">
-          7-Day Free Trial
-        </div>
+        {!isIosApp && (
+          <div className="absolute top-4 right-4 bg-green-400 text-green-900 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wide">
+            7-Day Free Trial
+          </div>
+        )}
         <p className="text-indigo-200 text-sm font-semibold uppercase tracking-wider mb-2">Premium Plan</p>
 
-        {plan === "monthly" ? (
+        {isIosApp ? (
+          <>
+            <div className="flex items-end justify-center gap-1 mb-1">
+              <span className="text-6xl font-black">$4</span>
+              <span className="text-2xl font-semibold text-indigo-200 mb-3">.99</span>
+            </div>
+            <p className="text-indigo-200 mb-6">per month · cancel any time</p>
+            <div className="bg-white/10 rounded-2xl p-5 mb-4 text-left space-y-2">
+              <p className="font-bold text-white text-sm">To subscribe, visit us on the web:</p>
+              <p className="text-indigo-200 text-sm font-mono">spotidapp.com/upgrade</p>
+              <p className="text-indigo-300 text-xs mt-2">Open Safari, go to spotidapp.com, sign in with the same account, and tap Upgrade.</p>
+            </div>
+          </>
+        ) : plan === "monthly" ? (
           <>
             <div className="flex items-end justify-center gap-1 mb-1">
               <span className="text-6xl font-black">$4</span>
@@ -230,17 +251,21 @@ function UpgradeContent() {
           </>
         )}
 
-        <p className="text-green-300 text-sm font-semibold mb-6">✓ Try free for 7 days — no charge until day 8</p>
-        <button
-          onClick={() => handleUpgrade()}
-          disabled={loading}
-          className="w-full bg-white text-indigo-700 font-black text-lg py-4 rounded-2xl hover:bg-indigo-50 transition disabled:opacity-60 shadow-lg"
-        >
-          {loading ? "Opening checkout…" : session
-            ? plan === "annual" ? "Start Free Trial — Best Value →" : "Start Free Trial →"
-            : "Sign in to Start Trial →"}
-        </button>
-        <p className="text-indigo-300 text-xs mt-3">Secure checkout via Stripe · Card required · Cancel before day 8 to avoid charge</p>
+        {!isIosApp && (
+          <>
+            <p className="text-green-300 text-sm font-semibold mb-6">✓ Try free for 7 days — no charge until day 8</p>
+            <button
+              onClick={() => handleUpgrade()}
+              disabled={loading}
+              className="w-full bg-white text-indigo-700 font-black text-lg py-4 rounded-2xl hover:bg-indigo-50 transition disabled:opacity-60 shadow-lg"
+            >
+              {loading ? "Opening checkout…" : session
+                ? plan === "annual" ? "Start Free Trial — Best Value →" : "Start Free Trial →"
+                : "Sign in to Start Trial →"}
+            </button>
+            <p className="text-indigo-300 text-xs mt-3">Secure checkout via Stripe · Card required · Cancel before day 8 to avoid charge</p>
+          </>
+        )}
       </div>
 
       {/* Feature grid */}
@@ -318,25 +343,27 @@ function UpgradeContent() {
         ))}
       </div>
 
-      <div className="text-center pb-4 space-y-3">
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <button
-            onClick={() => handleUpgrade("monthly")}
-            disabled={loading}
-            className="bg-indigo-600 text-white font-bold text-base px-8 py-3 rounded-full hover:bg-indigo-700 transition disabled:opacity-60 shadow"
-          >
-            {loading ? "Opening checkout…" : "Monthly — $4.99/mo →"}
-          </button>
-          <button
-            onClick={() => handleUpgrade("annual")}
-            disabled={loading}
-            className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold text-base px-8 py-3 rounded-full hover:opacity-90 transition disabled:opacity-60 shadow"
-          >
-            {loading ? "Opening checkout…" : "Annual — $39.99/yr · Best Value 🏆"}
-          </button>
+      {!isIosApp && (
+        <div className="text-center pb-4 space-y-3">
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <button
+              onClick={() => handleUpgrade("monthly")}
+              disabled={loading}
+              className="bg-indigo-600 text-white font-bold text-base px-8 py-3 rounded-full hover:bg-indigo-700 transition disabled:opacity-60 shadow"
+            >
+              {loading ? "Opening checkout…" : "Monthly — $4.99/mo →"}
+            </button>
+            <button
+              onClick={() => handleUpgrade("annual")}
+              disabled={loading}
+              className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold text-base px-8 py-3 rounded-full hover:opacity-90 transition disabled:opacity-60 shadow"
+            >
+              {loading ? "Opening checkout…" : "Annual — $39.99/yr · Best Value 🏆"}
+            </button>
+          </div>
+          <p className="text-xs text-gray-400">No charge for 7 days · Stripe secure · Cancel any time</p>
         </div>
-        <p className="text-xs text-gray-400">No charge for 7 days · Stripe secure · Cancel any time</p>
-      </div>
+      )}
 
     </div>
   );

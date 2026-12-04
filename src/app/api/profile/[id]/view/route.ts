@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotification } from "@/lib/notify";
 import { rateLimit, getIp } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -35,16 +36,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     });
     if (!alreadyMilestone) {
       const isPremiumOwner = profileOwnerIsPremium;
-      await prisma.notification.create({
-        data: {
-          userId: id,
-          type: "milestone",
-          title: `🎉 ${newTotal.toLocaleString()} profile views!`,
-          body: isPremiumOwner
-            ? `Your profile has been viewed ${newTotal.toLocaleString()} times total. Check your profile to see who's been visiting.`
-            : `Your profile hit ${newTotal.toLocaleString()} views. Upgrade to Premium to see exactly who's been visiting.`,
-          linkUrl: isPremiumOwner ? `/profile/${id}` : "/upgrade",
-        },
+      await createNotification({
+        userId: id,
+        type: "milestone",
+        title: `🎉 ${newTotal.toLocaleString()} profile views!`,
+        body: isPremiumOwner
+          ? `Your profile has been viewed ${newTotal.toLocaleString()} times total. Check your profile to see who's been visiting.`
+          : `Your profile hit ${newTotal.toLocaleString()} views. Upgrade to Premium to see exactly who's been visiting.`,
+        linkUrl: isPremiumOwner ? `/profile/${id}` : "/upgrade",
       });
     }
   }
@@ -83,14 +82,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           if (!alreadyNotified) {
             const viewerUser = await prisma.user.findUnique({ where: { id: viewerId }, select: { name: true, username: true } });
             const displayName = viewerUser?.name || viewerUser?.username || "Someone";
-            await prisma.notification.create({
-              data: {
-                userId: id,
-                type: "profile_view",
-                title: "New profile view",
-                body: `${displayName} viewed your profile`,
-                linkUrl: viewerProfileLink,
-              },
+            await createNotification({
+              userId: id,
+              type: "profile_view",
+              title: "New profile view",
+              body: `${displayName} viewed your profile`,
+              linkUrl: viewerProfileLink,
             });
           }
         }
